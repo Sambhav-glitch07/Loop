@@ -53,12 +53,37 @@ input{outline:0;color:inherit}
 .err{color:#b3261e;font-size:14px;min-height:18px}
 .code{font-size:30px;font-weight:800;letter-spacing:.18em}
 @media (prefers-reduced-motion:reduce){.card:after{display:none}}
+
+:root{--a:#B4F04A;--b:#4FB012;--c:#1F4D2B;--blur:22px}
+.glass,.chips button,input,.opt{backdrop-filter:blur(var(--blur)) saturate(190%);-webkit-backdrop-filter:blur(var(--blur)) saturate(190%)}
+.green{background:linear-gradient(120deg,var(--a),var(--b));box-shadow:0 8px 20px #0003}
+.hero{background:linear-gradient(140deg,color-mix(in srgb,var(--c) 88%,transparent),color-mix(in srgb,var(--b) 78%,transparent) 55%,color-mix(in srgb,var(--a) 78%,transparent))}
+.week i.done{background:var(--b);color:#fff}.o2{background:linear-gradient(140deg,var(--a),var(--b))}
+.av{position:relative}.av img{width:100%;height:100%;border-radius:50%;object-fit:cover}.av em{position:absolute;right:-6px;bottom:-4px;font-style:normal;font-size:16px}
+.profile{text-align:center}.profile .av{margin:auto;box-shadow:0 0 0 6px #ffffff33}.profile h2{margin:12px 0 4px}
+.opt{display:inline-grid;place-items:center;border:1px solid #ffffffd9;background:#ffffff70;border-radius:40px;padding:10px 14px;font:700 14px system-ui;cursor:pointer}
+.opt.sel{outline:3px solid var(--b);outline-offset:1px}.chips .opt{padding:10px 14px}
+input[type=range]{padding:0;accent-color:var(--b);height:34px}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.badges div{padding:12px 4px;text-align:center;font-size:12px}.badges span{display:block;font-size:30px}.badges .off{opacity:.35;filter:grayscale(1)}
+.sep{text-align:center;margin:14px 0}.sep span{padding:5px 14px;border-radius:30px;font-size:12px}
+.msg{display:flex;gap:8px;align-items:flex-end;margin:8px 0;animation:up .3s both}.msg.mine{justify-content:flex-end}
+.bubble{max-width:76%;padding:10px 14px;border-radius:22px 22px 22px 6px;overflow-wrap:anywhere;cursor:pointer}.bubble b{display:block;font-size:12px;color:var(--b)}.bubble small{display:block;text-align:right;font-size:10px;opacity:.6}.bubble q{display:block;font-size:12px;opacity:.7;border-left:3px solid var(--b);padding-left:8px;margin-bottom:4px;quotes:none}
+.mine .bubble{border-radius:22px 22px 6px 22px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--b) 92%,transparent),color-mix(in srgb,var(--a) 85%,transparent))}
+.chatting main{padding-bottom:230px}
+.composer{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 20px));bottom:calc(env(safe-area-inset-bottom) + 90px);border-radius:28px;padding:8px;z-index:4}
+.composer input{margin:0;flex:1;min-width:0}.quick{display:flex;justify-content:space-around}.quick button{background:none;padding:4px 8px;font-size:20px}.replying{font-size:12px;padding:0 8px}
+.sheet{position:fixed;inset:0;background:#0007;z-index:8;display:flex;align-items:flex-end;justify-content:center;padding:16px}.sheet>div{width:100%;max-width:440px;margin:0;animation:up .35s both}.menu button{display:block;width:100%;margin-top:8px}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:10;padding:12px 18px;border-radius:30px;font-weight:700;width:max-content;max-width:90%;color:#14202B}
+body.dark{color:#F2F6EC;background:radial-gradient(120% 50% at 20% 0,#3a2030,#0000 60%),radial-gradient(90% 60% at 100% 45%,#1d3320,#0000 70%),#0E1210}
+.dark .glass,.dark input,.dark .opt,.dark .chips button{background:linear-gradient(135deg,#ffffff24,#ffffff0d 55%,#ffffff17);border-color:#ffffff2e;box-shadow:0 14px 34px #0007,inset 0 1px #ffffff2e;color:#F2F6EC}
+.dark nav button:not(.green){background:#ffffff14;color:#fff}.dark .muted,.dark .link{color:#B9C6B0}.dark .orb{opacity:.3}
+.dark .mine .bubble{background:linear-gradient(135deg,var(--c),var(--b))}
 </style></head><body>
 <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
 <main id="app"></main>
 <nav class="glass" id="nav"></nav>
 <script>
-const KEY="AIzaSyDsmhzrJ-nsakVt43Akp9_qIXZLUCJRqKA", DB="https://firestore.googleapis.com/v1/projects/loop-people/databases/(default)/documents/";
+const KEY="AIzaSyDsmhzrJ-nsakVt43Akp9_qIXZLUCJRqKA", DB="https://firestore.googleapis.com/v1/projects/loop-people/databases/default/documents/";
 const Q=["What made you smile today?","Which song is stuck in your head?","What would you do with one free day?","What food could you eat forever?","One thing you are proud of this week?","Where do you want to be right now?","What did you learn today?"];
 const EMOJI=["🦊","🐼","🐱","🦁","🐸","🐵","🐯","🐨"], COL=["#FFD9C2","#D8E9FF","#EAD9FF","#FFF0B8","#D5F5CF","#FFDCE8"];
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -81,8 +106,11 @@ async function token(){
 }
 async function db(method,path,data){
   const r=await fetch(DB+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:data&&JSON.stringify({fields:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{stringValue:String(v)}]))})});
-  if(r.status===404)return null;
-  if(!r.ok)throw Error("DB "+r.status);
+  if(!r.ok){
+    const why=(await r.json().catch(()=>null))?.error?.message||"";
+    if(r.status===404&&method==="GET"&&!/database/i.test(why))return null;
+    throw Error("DB "+r.status);
+  }
   return r.json();
 }
 const read=d=>d&&{id:d.name.split("/").pop(),...Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,v.stringValue]))};
@@ -103,6 +131,7 @@ async function sync(){
     }
   }
   guesses=store(`loop-guess-${uid}-${today}`)||{};
+  if(!draft)theme(me||{});
 }
 let last="";
 async function refresh(force){
@@ -111,18 +140,20 @@ async function refresh(force){
     await sync();msg="";
     const now=JSON.stringify([me,past,members,answers]);
     const typing=["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
-    if(force||(now!==last&&!typing)){last=now;draw()}
-  }catch(e){if(force){msg=e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":"Could not connect. Check your internet.";draw()}}
+    if(force){last=now;draw()}
+    else if(now!==last&&!typing){last=now;if(tab==="chat")paint();else if(tab!=="me")draw()}
+  }catch(e){if(force){msg=e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":e.message==="DB 404"?"Firestore database not found. Create it in Firebase.":"Could not connect. Check your internet.";draw()}}
 }
-function logout(){ses=null;me=null;store("loop-session",null);draw()}
+function logout(){ses=null;me=null;draft=null;chat=[];theme({});store("loop-session",null);draw()}
 
 // Screens
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
-const av=(m,s=58)=>`<div class="av" style="background:${COL[hash(m.id||"")%COL.length]};width:${s}px;height:${s}px;font-size:${s/2}px">${esc(m.emoji||"😎")}</div>`;
-const ICONS={home:["Home","M3 11l9-8 9 8M5 10v10h14V10"],guess:["Guess","M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 18h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20"],streak:["Streak","M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2s0-4 1-8"],friends:["Friends","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6"]};
+const PHOTO=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+const av=(m,s=58)=>`<div class="av" data-who="${esc(m.id||"")}" style="background:${COL[hash(m.id||"")%COL.length]};width:${s}px;height:${s}px;font-size:${s/2}px;border-color:${RINGS[+m.ring||0]||RINGS[0]}">${PHOTO.test(m.photo||"")?`<img src="${m.photo}" alt="">`:esc(m.emoji||"😎")}${m.mood?`<em>${esc(m.mood)}</em>`:""}</div>`;
+const ICONS={home:["Home","M3 11l9-8 9 8M5 10v10h14V10"],guess:["Guess","M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 18h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20"],chat:["Chat","M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"],friends:["Circle","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6"],me:["Me","M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M3 22c0-5 4-7 9-7s9 2 9 7"]};
 function streak(){let d=past[day()]?day():day()-1,n=0;while(past[d]){n++;d--}return n}
 const hello=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};
-const head=title=>`<div class="row">${av(me,50)}<div class="grow"><b>Hey, ${esc(me.name)}</b><div class="muted">${hello()}</div></div><div class="glass" style="padding:10px 16px"><b>🔥 ${streak()}</b></div></div><h1>${title}</h1>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:""}`;
+const head=title=>`<div class="row">${av(me,50)}<div class="grow"><b>Hey, ${esc(me.name)}</b><div class="muted">${hello()}</div></div><div class="glass" data-go="me" style="padding:10px 16px"><b>🔥 ${streak()}</b></div></div><h1>${title}</h1>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:""}`;
 const others=()=>members.filter(m=>m.id!==ses.uid);
 const empty=text=>`<div class="glass card muted">${text}</div>`;
 const views={
@@ -137,8 +168,6 @@ guess(){
   if(!list.length)return head("Guess<br>Who?")+empty("No friend answers yet. Check again later.");
   const score=list.filter(m=>guesses[m.id]===m.id).length;
   return head("Guess<br>Who?")+`<p class="muted">Score today: ${score} / ${list.length}</p>`+list.map(m=>`<div class="glass card"><p style="margin-top:0;font-size:18px">“${esc(answers[m.id])}”</p>${guesses[m.id]?`<div class="row">${av(m,44)}<b>${esc(m.name)}</b><span class="muted">${guesses[m.id]===m.id?"✅ You got it!":"❌ Missed"}</span></div>`:`<div class="chips">${others().map(o=>`<button data-q="${m.id}" data-p="${o.id}">${esc(o.emoji)} ${esc(o.name)}</button>`).join("")}</div>`}</div>`).join("")},
-streak(){const today=day();
-  return head("Your<br>Memories")+`<div class="stats"><div class="glass"><b>${streak()}</b>day streak</div><div class="glass"><b>${Object.keys(past).length}</b>answers</div></div><h2>This week</h2><div class="glass week">${[6,5,4,3,2,1,0].map(k=>`<i class="${past[today-k]?"done":""}">${past[today-k]?"✓":""}</i>`).join("")}</div><h2>Past loops</h2>`+(Object.keys(past).sort((a,b)=>b-a).map(d=>`<div class="glass card"><div class="muted">${Q[d%Q.length]}</div><p>${esc(past[d].text)}</p></div>`).join("")||empty("Your answers will appear here."))},
 friends(){
   const body=me.group?`<div class="hero"><small>YOUR CIRCLE CODE</small><p class="code">${esc(me.group)}</p><button id="invite">Invite friends</button></div><h2>In your circle</h2>${members.map(m=>`<div class="glass card row">${av(m,48)}<b class="grow">${esc(m.name)}</b><span class="muted">${m.id===ses.uid?"you":""}</span></div>`).join("")}<button class="link" id="leave">Leave circle</button>`
   :`<div class="glass card"><b>Join a friend's circle</b><p></p><input id="code" maxlength="8" placeholder="8-letter code" aria-label="Circle code" value="${join||""}"><button class="green" id="join" style="width:100%">Join</button></div><div class="glass card"><b>Or start your own</b><p></p><button id="create" style="width:100%">Create a circle</button></div>`;
@@ -152,19 +181,24 @@ function gate(){
 function draw(){
   const nav=$("#nav"), ready=ses&&me;
   nav.style.display=ready?"flex":"none";
+  document.body.classList.toggle("chatting",!!ready&&tab==="chat");
   $("#app").innerHTML=ready?views[tab]():gate();
+  if(ready&&tab==="chat")paint(true);
   nav.innerHTML=Object.entries(ICONS).map(([k,[l,d]])=>`<button class="${k===tab?"on green":""}" data-go="${k}" aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${l}</span></button>`).join("");
 }
 function party(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let i=0;i<50;i++){const b=document.createElement("i"),x=(Math.random()-.5)*380,y=-Math.random()*330;b.className="bit";b.style.cssText=`left:50%;top:55%;background:hsl(${Math.random()*100+30} 85% 55%)`;document.body.append(b);b.animate([{transform:"none"},{transform:`translate(${x}px,${y}px) rotate(200deg)`,offset:.55},{transform:`translate(${x*1.2}px,${y+420}px) rotate(500deg)`,opacity:0}],{duration:1500,easing:"ease-out"}).onfinish=()=>b.remove()}}
 const shake=el=>{el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")};
 const ERRORS={EMAIL_EXISTS:"This email already has an account. Log in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",INVALID_EMAIL:"Enter a valid email.",MISSING_PASSWORD:"Enter a password.",OPERATION_NOT_ALLOWED:"Turn on Email/Password in Firebase Authentication."};
-const nice=e=>ERRORS[e.message]||(e.message.startsWith("WEAK_PASSWORD")?"Password needs at least 6 characters.":e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":"Something went wrong. Check your internet.");
-const profile=group=>db("PATCH","users/"+ses.uid,{name:me.name,emoji:me.emoji,group});
+const nice=e=>ERRORS[e.message]||(e.message.startsWith("WEAK_PASSWORD")?"Password needs at least 6 characters.":e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":e.message==="DB 404"?"Firestore database not found. Create it in Firebase.":"Something went wrong. Check your internet.");
+const profile=group=>saveMe({group});
 async function enterCircle(code){
-  await db("PATCH",`groups/${code}/members/${ses.uid}`,{name:me.name,emoji:me.emoji});
+  await db("PATCH",`groups/${code}/members/${ses.uid}`,pick(me,CARD));
   await profile(code);
 }
 const actions={
+  async save(){const name=draft.name.trim();if(!name)return toast("Enter your name.");const next={...draft,name};await saveMe(pick(next,ALL));if(me.group)await db("PATCH",`groups/${me.group}/members/${ses.uid}`,pick(me,CARD));draft=null;await refresh(true);toast("Profile saved ✨");party()},
+  async send(){const text=typed.trim();if(!text)return;const time=String(Date.now()),id=time+"-"+ses.uid.slice(0,6);await db("POST",`groups/${me.group}/chat?documentId=${id}`,{uid:ses.uid,text,time,reply:reply||""});typed="";reply=null;draw();await newer();scrollTo(0,document.body.scrollHeight)},
+  async older(){const rows=await query("LESS_THAN",chat[0].time,"DESCENDING");older=rows.length===PAGE;chat.unshift(...rows.reverse());const h=document.body.scrollHeight;paint();scrollBy(0,document.body.scrollHeight-h)},
   async enter(){const email=$("#email").value.trim(),password=$("#pass").value;keep(await auth(mode==="up"?"signUp":"signInWithPassword",{email,password,returnSecureToken:true}));msg="";await refresh(true)},
   async forgot(){const email=$("#email").value.trim();await auth("sendOobCode",{requestType:"PASSWORD_RESET",email});msg="If that account exists, a reset email is on its way.";draw()},
   async go(){const name=$("#nm").value.trim();if(!name)return shake($("#nm"));await db("PATCH","users/"+ses.uid,{name,emoji:EMOJI[hash(ses.uid)%EMOJI.length],group:""});if(join)tab="friends";await refresh(true)},
@@ -178,17 +212,142 @@ const actions={
   switch(){mode=mode==="up"?"in":"up";msg="";draw()},
   out(){if(confirm("Log out?"))logout()}
 };
+
+// Profile and appearance
+const RINGS=["#9BE23A","#FF8A5C","#FF5FA2","#7C8CFF","#2FCFE0","#FFC93C"];
+const THEMES=[["Lime","#B4F04A","#4FB012","#1F4D2B"],["Sunset","#FFB45C","#F0503A","#6B1F3A"],["Berry","#FF8AC4","#C9367E","#4A1650"],["Ocean","#6FD6FF","#1C7ED6","#0C2D5E"],["Violet","#B9A0FF","#6C4BE0","#24195C"],["Mint","#7FF0CC","#0FA37F","#0B3F3A"]];
+const MOODS=["","😄","😴","🔥","🎧","📚","🥳","💻","☕"], FACES=["😎","🦊","🐼","🐱","🦁","🐸","🐵","🐯","🐨","👻","🤖","🦄"];
+const CARD=["name","emoji","photo","ring","bio","mood"], ALL=[...CARD,"group","theme","glass","dark","size"];
+const pick=(o,keys)=>Object.fromEntries(keys.map(k=>[k,o?.[k]||""]));
+let draft=null;
+function theme(p){
+  const [,a,b,c]=THEMES[+p?.theme||0]||THEMES[0], s=document.documentElement.style;
+  s.setProperty("--a",a);s.setProperty("--b",b);s.setProperty("--c",c);
+  s.setProperty("--blur",(p?.glass?+p.glass:22)+"px");
+  document.body.classList.toggle("dark",p?.dark==="1");
+  document.body.style.zoom=p?.size==="big"?1.1:1;
+}
+async function saveMe(changes){
+  const next={...me,...changes};
+  await db("PATCH","users/"+ses.uid,pick(next,ALL));
+  me=next;
+}
+function toast(text){const el=document.createElement("div");el.className="toast glass";el.setAttribute("role","status");el.textContent=text;document.body.append(el);setTimeout(()=>el.remove(),2600)}
+function preview(){const d=draft;return `<div class="hero profile">${av({...d,id:ses.uid},96)}<h2>${esc(d.name||"Your name")}</h2><p>${esc(d.bio||"Add a short bio")}</p></div>`}
+const opt=(key,value,label,extra="")=>`<button class="opt ${String(draft[key]||"")===String(value)?"sel":""}" data-set="${key}" data-val="${esc(value)}" ${extra}>${label}</button>`;
+views.me=()=>{
+  draft??={...me};
+  const today=day(), n=streak(), total=Object.keys(past).length;
+  const badges=[["🌱","First loop",total>=1],["🔥","3 days",n>=3],["⚡","7 days",n>=7],["👑","30 days",n>=30],["💬","Social",members.length>=3],["📸","Real face",!!me.photo]];
+  return `<h1>Profile<br>Studio</h1><div id="preview">${preview()}</div>
+  <div class="stats" style="margin-top:14px"><div class="glass"><b>${n}</b>day streak</div><div class="glass"><b>${total}</b>answers</div></div>
+  <h2>Photo</h2><div class="glass card"><div class="chips" style="margin:0"><button class="opt" id="choose">📷 Choose photo</button><button class="opt" id="nophoto">Use emoji</button></div><div class="chips">${FACES.map(f=>opt("emoji",f,f)).join("")}</div></div>
+  <h2>About you</h2><div class="glass card"><input data-field="name" maxlength="20" aria-label="Name" placeholder="Name" value="${esc(draft.name||"")}"><input data-field="bio" maxlength="80" aria-label="Bio" placeholder="Short bio" value="${esc(draft.bio||"")}"><div class="muted">Mood</div><div class="chips">${MOODS.map(m=>opt("mood",m,m||"None")).join("")}</div></div>
+  <h2>Ring colour</h2><div class="glass card chips" style="margin-top:0">${RINGS.map((c,i)=>opt("ring",i,"",`style="background:${c};width:42px;height:42px" aria-label="Ring ${i+1}"`)).join("")}</div>
+  <h2>Look</h2><div class="glass card"><div class="chips" style="margin:0">${THEMES.map((x,i)=>opt("theme",i,x[0],`style="background:linear-gradient(120deg,${x[1]},${x[2]});color:#fff"`)).join("")}</div>
+  <p class="muted">Glass blur</p><input type="range" min="6" max="40" data-field="glass" aria-label="Glass blur" value="${+draft.glass||22}">
+  <div class="chips">${opt("dark","","☀️ Light")}${opt("dark","1","🌙 Dark")}${opt("size","","Aa Normal")}${opt("size","big","Aa Big")}</div></div>
+  <button class="green" id="save" style="width:100%">Save profile</button>
+  <h2>Badges</h2><div class="badges">${badges.map(([i,l,on])=>`<div class="glass ${on?"":"off"}"><span>${i}</span>${l}</div>`).join("")}</div>
+  <h2>This week</h2><div class="glass week">${[6,5,4,3,2,1,0].map(k=>`<i class="${past[today-k]?"done":""}">${past[today-k]?"✓":""}</i>`).join("")}</div>
+  <h2>Past loops</h2>${Object.keys(past).sort((a,b)=>b-a).map(d=>`<div class="glass card"><div class="muted">${Q[d%Q.length]}</div><p>${esc(past[d].text)}</p></div>`).join("")||empty("Your answers will appear here.")}<button class="link" id="out">Log out</button>`;
+};
+function sheet(m){
+  const el=document.createElement("div");el.className="sheet";
+  el.innerHTML=`<div class="hero profile">${av(m,110)}<h2>${esc(m.name)}</h2><p>${esc(m.bio||"No bio yet")}</p><button>Close</button></div>`;
+  el.onclick=e=>{if(e.target===el||e.target.tagName==="BUTTON"){e.stopPropagation();el.remove()}};
+  document.body.append(el);
+}
+function photo(file){
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{const s=Math.min(img.width,img.height), c=document.createElement("canvas");c.width=c.height=192;
+    c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192);
+    draft.photo=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(url);$("#preview").innerHTML=preview();toast("Photo ready. Tap Save profile.")};
+  img.onerror=()=>toast("Could not open that photo.");
+  img.src=url;
+}
+document.addEventListener("change",e=>{if(e.target.id==="file"&&e.target.files[0])photo(e.target.files[0])});
+document.addEventListener("input",e=>{
+  const k=e.target.dataset.field;
+  if(k&&draft){draft[k]=e.target.value;if(k==="glass")theme(draft);else $("#preview").innerHTML=preview()}
+  if(e.target.id==="say")typed=e.target.value;
+});
+
+// Circle chat with history
+let chat=[], chatGroup="", older=false, reply=null, typed="";
+const PAGE=40;
+async function query(op,value,dir){
+  const r=await fetch(`${DB}groups/${me.group}:runQuery`,{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"chat"}],...(op&&{where:{fieldFilter:{field:{fieldPath:"time"},op,value:{stringValue:value}}}}),orderBy:[{field:{fieldPath:"time"},direction:dir}],limit:PAGE}})});
+  if(!r.ok)throw Error("DB "+r.status);
+  return (await r.json()).filter(x=>x.document).map(x=>read(x.document));
+}
+async function loadChat(){
+  if(!me?.group){chat=[];return}
+  const rows=await query(null,null,"DESCENDING");
+  chatGroup=me.group;older=rows.length===PAGE;chat=rows.reverse();paint(true);
+}
+async function newer(){
+  if(!me?.group||chatGroup!==me.group)return loadChat();
+  const rows=await query("GREATER_THAN",chat.at(-1)?.time||"0","ASCENDING");
+  if(rows.length){chat.push(...rows);paint()}
+}
+function bubbles(){
+  const who=Object.fromEntries(members.map(m=>[m.id,m]));let lastDay="";
+  if(!chat.length)return empty("No messages yet. Say hi 👋");
+  return (older?`<button class="link" id="older">Load older messages</button>`:"")+chat.map(m=>{
+    const d=new Date(+m.time), label=d.toDateString()===new Date().toDateString()?"Today":d.toLocaleDateString(undefined,{day:"numeric",month:"short"});
+    const sep=label===lastDay?"":`<div class="sep"><span class="glass">${label}</span></div>`;lastDay=label;
+    const mine=m.uid===ses.uid, u=who[m.uid]||{name:"Left the circle",id:m.uid};
+    return `${sep}<div class="msg ${mine?"mine":""}">${mine?"":av(u,32)}<div class="bubble glass" data-msg="${esc(m.id)}">${mine?"":`<b>${esc(u.name)}</b>`}${m.reply?`<q>${esc(m.reply)}</q>`:""}<span>${esc(m.text)}</span><small>${d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small></div></div>`}).join("");
+}
+function paint(jump){
+  const box=$("#msgs");if(!box)return;
+  const bottom=innerHeight+scrollY>document.body.scrollHeight-160;
+  box.innerHTML=bubbles();
+  if(jump||bottom)scrollTo(0,document.body.scrollHeight);
+}
+views.chat=()=>!me.group?head("Circle<br>Chat")+`<div class="glass card">Join or create a circle to chat.<br><br><button class="green" data-go="friends">Open Circle</button></div>`:
+  `<div class="row"><div class="grow"><h1 style="margin:0 0 12px">Circle Chat</h1></div><span class="muted">${members.length} members</span></div><div id="msgs">${bubbles()}</div>
+  <div class="composer glass">${reply?`<div class="replying">↩ ${esc(reply)} <button class="link" id="unreply" aria-label="Cancel reply">✕</button></div>`:""}<div class="quick">${["😂","❤️","🔥","👍","😮","🙏"].map(e=>`<button data-emoji="${e}">${e}</button>`).join("")}</div><div class="row"><input id="say" maxlength="300" autocomplete="off" placeholder="Message…" aria-label="Message" value="${esc(typed)}"><button class="green" id="send" aria-label="Send">➤</button></div></div>`;
+function menu(m){
+  const el=document.createElement("div");el.className="sheet";
+  el.innerHTML=`<div class="glass card menu"><p>${esc(m.text)}</p><button data-a="reply">↩ Reply</button><button data-a="copy">⧉ Copy</button>${m.uid===ses.uid?`<button data-a="del">🗑 Delete</button>`:""}<button data-a="x">Cancel</button></div>`;
+  el.onclick=async e=>{e.stopPropagation();const a=e.target.dataset.a;if(!a&&e.target!==el)return;el.remove();
+    if(a==="reply"){reply=m.text.slice(0,60);draw();$("#say").focus()}
+    if(a==="copy")navigator.clipboard?.writeText(m.text).then(()=>toast("Copied"),()=>toast("Could not copy"));
+    if(a==="del")try{await db("DELETE",`groups/${me.group}/chat/${m.id}`);chat=chat.filter(x=>x.id!==m.id);paint()}catch(x){toast(nice(x))}};
+  document.body.append(el);
+}
+const picker=Object.assign(document.createElement("input"),{type:"file",id:"file",accept:"image/*",hidden:true});
+document.body.append(picker);
+function tap(b){
+  if(b.id==="choose"){picker.value="";picker.click();return true}
+  if(b.dataset.set){draft[b.dataset.set]=b.dataset.val;if(b.dataset.set==="emoji")draft.photo="";theme(draft);const y=scrollY;draw();scrollTo(0,y);return true}
+  if(b.id==="nophoto"){draft.photo="";$("#preview").innerHTML=preview();return true}
+  if(b.dataset.emoji){typed+=b.dataset.emoji;$("#say").value=typed;return true}
+  if(b.id==="unreply"){reply=null;draw();return true}
+}
+document.addEventListener("click",e=>{
+  const bubble=e.target.closest(".bubble[data-msg]");
+  if(bubble)return menu(chat.find(m=>m.id===bubble.dataset.msg));
+  const face=e.target.closest("#app .av[data-who]");
+  if(face&&!e.target.closest("button")){const m=members.find(x=>x.id===face.dataset.who);if(m)sheet(m)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="say")$("#send").click()});
+setInterval(()=>{if(!document.hidden&&ses&&me&&tab==="chat"&&!busy)newer().catch(()=>{})},5000);
+
 let busy=false;
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b||busy)return;
-  if(b.dataset.go){tab=b.dataset.go;draw();scrollTo(0,0);return refresh()}
+  if(b.dataset.go){tab=b.dataset.go;draft=null;theme(me);reply=null;draw();scrollTo(0,0);if(tab==="chat")loadChat().catch(x=>toast(nice(x)));return refresh()}
+  if(tap(b))return;
   if(b.dataset.q){guesses[b.dataset.q]=b.dataset.p;store(`loop-guess-${ses.uid}-${day()}`,guesses);draw();if(b.dataset.q===b.dataset.p)party();return}
   const act=actions[b.id];if(!act)return;
   busy=true;b.style.opacity=.6;
-  try{await act()}catch(err){msg=nice(err);if(b.id==="post"){alert(msg)}else draw()}
+  try{await act()}catch(err){msg=nice(err);if(["post","send","save"].includes(b.id)){toast(msg);msg=""}else draw()}
   busy=false;b.style.opacity="";
 });
-setInterval(()=>{if(document.hidden||busy)return;if(day()!==shown){shown=day();return refresh(true)}refresh()},30000);
+setInterval(()=>{if(document.hidden||busy)return;if(day()!==shown){shown=day();return refresh(true)}refresh()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)refresh()});
 if(ses){$("#app").innerHTML="<h1>Loading…</h1>";$("#nav").style.display="none";refresh(true)}else draw();
 </script></body></html>
