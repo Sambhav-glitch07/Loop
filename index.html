@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#F4FBE8">
+<title>LOOP</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:#14202B;font:16px -apple-system,system-ui,Roboto,sans-serif;background:radial-gradient(120% 50% at 20% 0,#FFE3D3,#0000 60%),radial-gradient(90% 60% at 100% 45%,#DDF7A8,#0000 70%),#FAFDF3;background-attachment:fixed}
+main{max-width:460px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 18px 130px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}
+h1{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:22px 0 18px}
+h2{font-size:19px;margin:26px 0 12px}.muted{color:#6E7B70;font-size:13px}
+.av{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:28px;border:3px solid #9BE23A;box-shadow:inset 0 0 0 3px #fff}
+.glass{background:#ffffff8c;border:1px solid #fff;border-radius:26px;box-shadow:0 10px 30px #5a7a3a1f,inset 0 1px #fff;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:4px 0;text-align:center;font-size:12px}
+.hero{position:relative;overflow:hidden;color:#fff;border-radius:30px;padding:22px;background:linear-gradient(140deg,#1F4D2B,#5E9B24 55%,#D7E86A);box-shadow:0 18px 40px #4d7c1f55}
+.hero:after{content:"";position:absolute;width:200px;height:200px;right:-60px;top:-70px;border-radius:50%;background:#ffffff33;animation:float 6s ease-in-out infinite alternate}
+@keyframes float{to{transform:translate(-30px,40px) scale(1.2)}}
+.hero h2{margin:8px 0 14px;font-size:26px;line-height:1.2}
+.hero textarea{position:relative;z-index:1;width:100%;border:1px solid #ffffff66;border-radius:18px;background:#ffffff2e;color:#fff;padding:13px;font:16px system-ui;outline:0;resize:none}
+.hero textarea::placeholder{color:#ffffffcc}
+button{font:700 15px system-ui;border:0;border-radius:40px;padding:13px 18px;cursor:pointer;color:#14202B;background:#fff;transition:transform .15s;position:relative;z-index:1}
+button:active{transform:scale(.93)}
+.green{background:linear-gradient(120deg,#B4F04A,#5FC11A);color:#fff;box-shadow:0 8px 20px #6fc11f66}
+.card{padding:16px;margin-bottom:14px;animation:up .5s both}
+@keyframes up{from{opacity:0;transform:translateY(22px) scale(.97)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chips button{padding:9px 13px;border:1px solid #dbe8c8;font-size:14px}
+.locked p{filter:blur(7px);user-select:none}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:8px;padding:8px;border-radius:50px;z-index:5}
+nav button{display:flex;align-items:center;gap:8px;height:50px;min-width:50px;justify-content:center;padding:0 13px;background:#ffffffb8}
+nav button span{display:none}nav button.on span{display:inline}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stats b{font-size:34px;display:block}.stats div{padding:16px}
+.week{display:flex;justify-content:space-between;padding:16px}.week i{width:32px;height:32px;border-radius:50%;background:#e4edd6;display:grid;place-items:center;font-style:normal}.week i.done{background:#8BDB2E}
+.bit{position:fixed;width:9px;height:14px;border-radius:3px;pointer-events:none;z-index:9}
+input{width:100%;padding:14px;border-radius:18px;border:1px solid #dbe8c8;font:16px system-ui;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+body{overflow-x:hidden}
+.orb{position:fixed;border-radius:50%;z-index:-1;pointer-events:none;filter:blur(14px);animation:float 9s ease-in-out infinite alternate}
+.o1{width:230px;height:230px;left:-70px;top:120px;background:linear-gradient(140deg,#FFB38A,#FF7FA8);opacity:.6}
+.o2{width:280px;height:280px;right:-110px;top:330px;background:linear-gradient(140deg,#C8F560,#3FCB7A);opacity:.65;animation-delay:-4s}
+.o3{width:200px;height:200px;left:40px;bottom:-60px;background:linear-gradient(140deg,#8FD8FF,#B59CFF);opacity:.55;animation-delay:-7s}
+.glass,.chips button,input{background:linear-gradient(135deg,#ffffff8f,#ffffff30 55%,#ffffff55);border:1px solid #ffffffd9;box-shadow:0 14px 34px #3f5a2a24,inset 0 1.5px 1px #fff,inset 0 -10px 24px #ffffff40;backdrop-filter:blur(22px) saturate(190%);-webkit-backdrop-filter:blur(22px) saturate(190%)}
+.card{position:relative;overflow:hidden}
+.card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#0000 38%,#ffffff85 50%,#0000 62%);transform:translateX(-100%);animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{65%,100%{transform:translateX(100%)}}
+.hero{background:linear-gradient(140deg,#1F4D2Be0,#5E9B24c4 55%,#D7E86Ac9);border:1px solid #ffffff8c;backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);box-shadow:0 18px 40px #4d7c1f4d,inset 0 1.5px 1px #ffffffaa}
+nav button:not(.green){background:#ffffff59;box-shadow:inset 0 1px #fff}
+input{outline:0;color:inherit}
+.link{background:none;padding:8px;color:#3d6b12}
+.err{color:#b3261e;font-size:14px;min-height:18px}
+.code{font-size:30px;font-weight:800;letter-spacing:.18em}
+@media (prefers-reduced-motion:reduce){.card:after{display:none}}
+</style></head><body>
+<i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
+<main id="app"></main>
+<nav class="glass" id="nav"></nav>
+<script>
+const KEY="AIzaSyDsmhzrJ-nsakVt43Akp9_qIXZLUCJRqKA", DB="https://firestore.googleapis.com/v1/projects/loop-people/databases/(default)/documents/";
+const Q=["What made you smile today?","Which song is stuck in your head?","What would you do with one free day?","What food could you eat forever?","One thing you are proud of this week?","Where do you want to be right now?","What did you learn today?"];
+const EMOJI=["🦊","🐼","🐱","🦁","🐸","🐵","🐯","🐨"], COL=["#FFD9C2","#D8E9FF","#EAD9FF","#FFF0B8","#D5F5CF","#FFDCE8"];
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const day=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+let ses=store("loop-session"), me=null, past={}, members=[], answers={}, guesses={}, tab="home", mode="up", msg="", shown=day();
+const join=(location.hash.match(/join=([A-Z0-9]{8})/)||[])[1];
+
+// Firebase
+async function auth(path,body){
+  const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${path}?key=${KEY}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw Error(j.error?.message||"ERROR");return j;
+}
+function keep(j){ses={uid:j.localId||j.user_id,token:j.idToken||j.id_token,refresh:j.refreshToken||j.refresh_token,until:Date.now()+((j.expiresIn||j.expires_in)-60)*1000};store("loop-session",ses)}
+async function token(){
+  if(Date.now()<ses.until)return ses.token;
+  const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${KEY}`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(ses.refresh)});
+  if(!r.ok){if(r.status===400)logout();throw Error("SESSION")}
+  keep(await r.json());return ses.token;
+}
+async function db(method,path,data){
+  const r=await fetch(DB+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:data&&JSON.stringify({fields:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{stringValue:String(v)}]))})});
+  if(r.status===404)return null;
+  if(!r.ok)throw Error("DB "+r.status);
+  return r.json();
+}
+const read=d=>d&&{id:d.name.split("/").pop(),...Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,v.stringValue]))};
+const list=async path=>((await db("GET",path+"?pageSize=300"))?.documents||[]).map(read);
+
+async function sync(){
+  const today=day(), uid=ses.uid;
+  me=read(await db("GET","users/"+uid));
+  past=Object.fromEntries((await list(`users/${uid}/answers`)).map(a=>[a.id,a]));
+  members=[];answers={};
+  if(me?.group){
+    const g="groups/"+me.group;
+    members=await list(g+"/members");
+    if(past[today]){
+      const mine=`${g}/days/${today}/answers`;
+      if(!await db("GET",`${mine}/${uid}`))await db("POST",`${mine}?documentId=${uid}`,{text:past[today].text});
+      answers=Object.fromEntries((await list(mine)).map(a=>[a.id,a.text]));
+    }
+  }
+  guesses=store(`loop-guess-${uid}-${today}`)||{};
+}
+let last="";
+async function refresh(force){
+  if(!ses)return draw();
+  try{
+    await sync();msg="";
+    const now=JSON.stringify([me,past,members,answers]);
+    const typing=["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
+    if(force||(now!==last&&!typing)){last=now;draw()}
+  }catch(e){if(force){msg=e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":"Could not connect. Check your internet.";draw()}}
+}
+function logout(){ses=null;me=null;store("loop-session",null);draw()}
+
+// Screens
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const av=(m,s=58)=>`<div class="av" style="background:${COL[hash(m.id||"")%COL.length]};width:${s}px;height:${s}px;font-size:${s/2}px">${esc(m.emoji||"😎")}</div>`;
+const ICONS={home:["Home","M3 11l9-8 9 8M5 10v10h14V10"],guess:["Guess","M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 18h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20"],streak:["Streak","M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 2 2s0-4 1-8"],friends:["Friends","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6"]};
+function streak(){let d=past[day()]?day():day()-1,n=0;while(past[d]){n++;d--}return n}
+const hello=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};
+const head=title=>`<div class="row">${av(me,50)}<div class="grow"><b>Hey, ${esc(me.name)}</b><div class="muted">${hello()}</div></div><div class="glass" style="padding:10px 16px"><b>🔥 ${streak()}</b></div></div><h1>${title}</h1>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:""}`;
+const others=()=>members.filter(m=>m.id!==ses.uid);
+const empty=text=>`<div class="glass card muted">${text}</div>`;
+const views={
+home(){const a=past[day()], f=others();
+  return head("One Question.<br>Every Single Day.")+
+  (f.length?`<div class="strip">${f.map(m=>`<div>${av(m)}${esc(m.name)}${answers[m.id]?" ✓":""}</div>`).join("")}</div>`:"")+
+  `<div class="hero" style="margin-top:16px"><small>TODAY'S LOOP</small><h2>${Q[day()%Q.length]}</h2>${a?`<p style="font-size:19px">“${esc(a.text)}”</p><button data-go="${f.length?"guess":"friends"}">${f.length?"Guess who said what →":"Invite friends →"}</button>`:`<textarea id="ans" rows="3" maxlength="140" placeholder="Your answer…" aria-label="Your answer"></textarea><br><br><button id="post">Post my answer</button>`}</div>
+  <h2>Friends' answers</h2>`+(!f.length?empty("No friends here yet."):!a?empty("🔒 Post your answer to unlock theirs."):f.filter(m=>answers[m.id]).map(()=>empty("🎭 A friend answered. Guess who!")).join("")||empty("Waiting for your friends to answer."))},
+guess(){
+  if(!past[day()])return head("Guess<br>Who?")+`<div class="glass card">🔒 Answer today's question first.<br><br><button class="green" data-go="home">Answer now</button></div>`;
+  const list=others().filter(m=>answers[m.id]).sort((a,b)=>hash(a.id+day())-hash(b.id+day()));
+  if(!list.length)return head("Guess<br>Who?")+empty("No friend answers yet. Check again later.");
+  const score=list.filter(m=>guesses[m.id]===m.id).length;
+  return head("Guess<br>Who?")+`<p class="muted">Score today: ${score} / ${list.length}</p>`+list.map(m=>`<div class="glass card"><p style="margin-top:0;font-size:18px">“${esc(answers[m.id])}”</p>${guesses[m.id]?`<div class="row">${av(m,44)}<b>${esc(m.name)}</b><span class="muted">${guesses[m.id]===m.id?"✅ You got it!":"❌ Missed"}</span></div>`:`<div class="chips">${others().map(o=>`<button data-q="${m.id}" data-p="${o.id}">${esc(o.emoji)} ${esc(o.name)}</button>`).join("")}</div>`}</div>`).join("")},
+streak(){const today=day();
+  return head("Your<br>Memories")+`<div class="stats"><div class="glass"><b>${streak()}</b>day streak</div><div class="glass"><b>${Object.keys(past).length}</b>answers</div></div><h2>This week</h2><div class="glass week">${[6,5,4,3,2,1,0].map(k=>`<i class="${past[today-k]?"done":""}">${past[today-k]?"✓":""}</i>`).join("")}</div><h2>Past loops</h2>`+(Object.keys(past).sort((a,b)=>b-a).map(d=>`<div class="glass card"><div class="muted">${Q[d%Q.length]}</div><p>${esc(past[d].text)}</p></div>`).join("")||empty("Your answers will appear here."))},
+friends(){
+  const body=me.group?`<div class="hero"><small>YOUR CIRCLE CODE</small><p class="code">${esc(me.group)}</p><button id="invite">Invite friends</button></div><h2>In your circle</h2>${members.map(m=>`<div class="glass card row">${av(m,48)}<b class="grow">${esc(m.name)}</b><span class="muted">${m.id===ses.uid?"you":""}</span></div>`).join("")}<button class="link" id="leave">Leave circle</button>`
+  :`<div class="glass card"><b>Join a friend's circle</b><p></p><input id="code" maxlength="8" placeholder="8-letter code" aria-label="Circle code" value="${join||""}"><button class="green" id="join" style="width:100%">Join</button></div><div class="glass card"><b>Or start your own</b><p></p><button id="create" style="width:100%">Create a circle</button></div>`;
+  return head("Your<br>Circle")+body+`<br><button class="link" id="out">Log out</button>`}};
+
+function gate(){
+  const intro=`<h1 style="margin-top:9vh">LOOP<br>Every day.<br>One little moment.</h1>`, err=`<p class="err" role="alert">${esc(msg)}</p>`;
+  if(!ses)return intro+`<div class="glass card"><input id="email" type="email" autocomplete="email" placeholder="Email" aria-label="Email"><input id="pass" type="password" placeholder="Password (6+ characters)" aria-label="Password"><button class="green" id="enter" style="width:100%">${mode==="up"?"Create account":"Log in"}</button>${err}<button class="link" id="switch">${mode==="up"?"I already have an account":"New here? Create account"}</button>${mode==="in"?`<button class="link" id="forgot">Forgot password?</button>`:""}</div>`;
+  return intro+`<div class="glass card"><input id="nm" maxlength="20" placeholder="Your name" aria-label="Your name"><button class="green" id="go" style="width:100%">Start my loop</button>${err}</div>`;
+}
+function draw(){
+  const nav=$("#nav"), ready=ses&&me;
+  nav.style.display=ready?"flex":"none";
+  $("#app").innerHTML=ready?views[tab]():gate();
+  nav.innerHTML=Object.entries(ICONS).map(([k,[l,d]])=>`<button class="${k===tab?"on green":""}" data-go="${k}" aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${l}</span></button>`).join("");
+}
+function party(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let i=0;i<50;i++){const b=document.createElement("i"),x=(Math.random()-.5)*380,y=-Math.random()*330;b.className="bit";b.style.cssText=`left:50%;top:55%;background:hsl(${Math.random()*100+30} 85% 55%)`;document.body.append(b);b.animate([{transform:"none"},{transform:`translate(${x}px,${y}px) rotate(200deg)`,offset:.55},{transform:`translate(${x*1.2}px,${y+420}px) rotate(500deg)`,opacity:0}],{duration:1500,easing:"ease-out"}).onfinish=()=>b.remove()}}
+const shake=el=>{el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake")};
+const ERRORS={EMAIL_EXISTS:"This email already has an account. Log in instead.",INVALID_LOGIN_CREDENTIALS:"Wrong email or password.",INVALID_EMAIL:"Enter a valid email.",MISSING_PASSWORD:"Enter a password.",OPERATION_NOT_ALLOWED:"Turn on Email/Password in Firebase Authentication."};
+const nice=e=>ERRORS[e.message]||(e.message.startsWith("WEAK_PASSWORD")?"Password needs at least 6 characters.":e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":"Something went wrong. Check your internet.");
+const profile=group=>db("PATCH","users/"+ses.uid,{name:me.name,emoji:me.emoji,group});
+async function enterCircle(code){
+  await db("PATCH",`groups/${code}/members/${ses.uid}`,{name:me.name,emoji:me.emoji});
+  await profile(code);
+}
+const actions={
+  async enter(){const email=$("#email").value.trim(),password=$("#pass").value;keep(await auth(mode==="up"?"signUp":"signInWithPassword",{email,password,returnSecureToken:true}));msg="";await refresh(true)},
+  async forgot(){const email=$("#email").value.trim();await auth("sendOobCode",{requestType:"PASSWORD_RESET",email});msg="If that account exists, a reset email is on its way.";draw()},
+  async go(){const name=$("#nm").value.trim();if(!name)return shake($("#nm"));await db("PATCH","users/"+ses.uid,{name,emoji:EMOJI[hash(ses.uid)%EMOJI.length],group:""});if(join)tab="friends";await refresh(true)},
+  async post(){const text=$("#ans").value.trim();if(!text)return shake($("#ans"));await db("PATCH",`users/${ses.uid}/answers/${day()}`,{text});document.activeElement.blur();await refresh(true);party()},
+  async create(){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code=[...crypto.getRandomValues(new Uint8Array(8))].map(n=>A[n%32]).join("");await db("POST","groups?documentId="+code,{owner:ses.uid});await enterCircle(code);await refresh(true)},
+  async join(){const code=$("#code").value.trim().toUpperCase();if(!/^[A-Z0-9]{8}$/.test(code)||!await db("GET","groups/"+code)){msg="No circle has that code.";return draw()}await enterCircle(code);await refresh(true)},
+  async leave(){if(!confirm("Leave this circle?"))return;await db("DELETE",`groups/${me.group}/members/${ses.uid}`);await profile("");await refresh(true)},
+  async invite(){const web=location.protocol==="https:"&&location.hostname.endsWith("github.io")?`\n${location.origin+location.pathname}#join=${me.group}`:"";
+    const text=`Join my LOOP circle. Code: ${me.group}${web}`;
+    if(window.LoopApp)LoopApp.share(text);else if(navigator.share)navigator.share({text}).catch(()=>{});else prompt("Copy this invite",text)},
+  switch(){mode=mode==="up"?"in":"up";msg="";draw()},
+  out(){if(confirm("Log out?"))logout()}
+};
+let busy=false;
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b||busy)return;
+  if(b.dataset.go){tab=b.dataset.go;draw();scrollTo(0,0);return refresh()}
+  if(b.dataset.q){guesses[b.dataset.q]=b.dataset.p;store(`loop-guess-${ses.uid}-${day()}`,guesses);draw();if(b.dataset.q===b.dataset.p)party();return}
+  const act=actions[b.id];if(!act)return;
+  busy=true;b.style.opacity=.6;
+  try{await act()}catch(err){msg=nice(err);if(b.id==="post"){alert(msg)}else draw()}
+  busy=false;b.style.opacity="";
+});
+setInterval(()=>{if(document.hidden||busy)return;if(day()!==shown){shown=day();return refresh(true)}refresh()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)refresh()});
+if(ses){$("#app").innerHTML="<h1>Loading…</h1>";$("#nav").style.display="none";refresh(true)}else draw();
+</script></body></html>
