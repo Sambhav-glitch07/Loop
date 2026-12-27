@@ -78,6 +78,13 @@ body.dark{color:#F2F6EC;background:radial-gradient(120% 50% at 20% 0,#3a2030,#00
 .dark .glass,.dark input,.dark .opt,.dark .chips button{background:linear-gradient(135deg,#ffffff24,#ffffff0d 55%,#ffffff17);border-color:#ffffff2e;box-shadow:0 14px 34px #0007,inset 0 1px #ffffff2e;color:#F2F6EC}
 .dark nav button:not(.green){background:#ffffff14;color:#fff}.dark .muted,.dark .link{color:#B9C6B0}.dark .orb{opacity:.3}
 .dark .mine .bubble{background:linear-gradient(135deg,var(--c),var(--b))}
+.card:after{display:none}.orb{animation:none}.bubble,.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.msg{content-visibility:auto;contain-intrinsic-size:auto 70px}
+nav{gap:3px!important;padding:6px!important}nav button{min-width:44px;padding:0 10px}
+.owner{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:20px;font:800 11px system-ui;color:#3b2200;vertical-align:middle;background:linear-gradient(90deg,#ffd54a,#ff6ec7,#7cf5ff,#ffd54a);background-size:300% 100%;animation:own 2.5s linear infinite;box-shadow:0 0 8px #ffd54a,0 0 16px #ff6ec7}
+@keyframes own{to{background-position:300% 0}}
+textarea.f{width:100%;border:1px solid #dbe8c8;border-radius:18px;padding:12px;font:16px system-ui;background:#ffffff55;color:inherit}
+.pimg{display:block;width:100%;border-radius:16px;margin-top:10px}.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 </style></head><body>
 <i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i>
 <main id="app"></main>
@@ -123,7 +130,9 @@ async function sync(){
   if(me&&me.verified!=="1"&&myEmail()===VERIFIED){
     try{await saveMe({verified:"1"});if(me.group)await db("PATCH",`groups/${me.group}/members/${uid}`,pick(me,CARD))}catch{}
   }
-  ticks=new Set((await list("verified").catch(()=>[])).map(v=>v.id));
+  let v=await list("verified").catch(()=>[]);
+  if(myEmail()===VERIFIED&&!v.some(x=>x.id===uid&&x.owner==="1"))try{await db("PATCH","verified/"+uid,{on:"1",owner:"1"});v.push({id:uid,owner:"1"})}catch{}
+  ticks=new Set(v.map(x=>x.id));owners=new Set(v.filter(x=>x.owner==="1").map(x=>x.id));
   past=Object.fromEntries((await list(`users/${uid}/answers`)).map(a=>[a.id,a]));
   members=[];answers={};
   if(me?.group){
@@ -141,12 +150,13 @@ async function sync(){
 let last="";
 async function refresh(force){
   if(!ses)return draw();
+  if(!force&&tab==="chat")return;
   try{
     await sync();msg="";
     const now=JSON.stringify([me,past,members,answers,[...ticks]]);
     const typing=["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
     if(force){last=now;draw()}
-    else if(now!==last&&!typing){last=now;if(tab==="chat")paint();else if(tab!=="me")draw()}
+    else if(now!==last&&!typing){last=now;if(tab==="chat")paint();else if(tab!=="me"&&tab!=="posts")draw()}
   }catch(e){if(force){msg=e.message==="DB 403"?"Firebase blocked this. Check that the rules are published.":e.message==="DB 404"?"Firestore database not found. Create it in Firebase.":"Could not connect. Check your internet.";draw()}}
 }
 function logout(){ses=null;me=null;draft=null;chat=[];theme({});store("loop-session",null);draw()}
@@ -155,11 +165,14 @@ function logout(){ses=null;me=null;draft=null;chat=[];theme({});store("loop-sess
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const PHOTO=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 const av=(m,s=58)=>`<div class="av" data-who="${esc(m.id||"")}" style="background:${COL[hash(m.id||"")%COL.length]};width:${s}px;height:${s}px;font-size:${s/2}px;border-color:${RINGS[+m.ring||0]||RINGS[0]}">${PHOTO.test(m.photo||"")?`<img src="${m.photo}" alt="">`:esc(m.emoji||"😎")}${m.mood?`<em>${esc(m.mood)}</em>`:""}</div>`;
-const ICONS={home:["Home","M3 11l9-8 9 8M5 10v10h14V10"],guess:["Guess","M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 18h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20"],chat:["Chat","M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"],friends:["Circle","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6"],me:["Me","M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M3 22c0-5 4-7 9-7s9 2 9 7"]};
+const ICONS={posts:["Posts","M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"],home:["Home","M3 11l9-8 9 8M5 10v10h14V10"],guess:["Guess","M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 18h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20"],chat:["Chat","M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"],friends:["Circle","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6"],me:["Me","M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M3 22c0-5 4-7 9-7s9 2 9 7"]};
 const VERIFIED="sambhavgupta997@gmail.com";
 const myEmail=()=>{try{return JSON.parse(atob(ses.token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email}catch{return ""}};
-let ticks=new Set();
-const tick=m=>m?.verified==="1"||ticks.has(m?.id)?`<svg viewBox="0 0 24 24" width="1em" height="1em" role="img" aria-label="Verified" style="vertical-align:-.12em;margin-left:4px"><path d="M21.80 12.00Q24.17 15.96 19.93 17.76Q19.52 22.36 15.03 21.32Q12.00 24.80 8.97 21.32Q4.48 22.36 4.07 17.76Q-0.17 15.96 2.20 12.00Q-0.17 8.04 4.07 6.24Q4.48 1.64 8.97 2.68Q12.00 -0.80 15.03 2.68Q19.52 1.64 19.93 6.24Q24.17 8.04 21.80 12.00Z" fill="#1D9BF0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
+let ticks=new Set(), owners=new Set();
+const badge=m=>owners.has(m?.id)?`<span class="owner">👑 OWNER</span>`:"";
+
+const tick=m=>blue(m)+badge(m);
+const blue=m=>m?.verified==="1"||ticks.has(m?.id)?`<svg viewBox="0 0 24 24" width="1em" height="1em" role="img" aria-label="Verified" style="vertical-align:-.12em;margin-left:4px"><path d="M21.80 12.00Q24.17 15.96 19.93 17.76Q19.52 22.36 15.03 21.32Q12.00 24.80 8.97 21.32Q4.48 22.36 4.07 17.76Q-0.17 15.96 2.20 12.00Q-0.17 8.04 4.07 6.24Q4.48 1.64 8.97 2.68Q12.00 -0.80 15.03 2.68Q19.52 1.64 19.93 6.24Q24.17 8.04 21.80 12.00Z" fill="#1D9BF0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 function streak(){let d=past[day()]?day():day()-1,n=0;while(past[d]){n++;d--}return n}
 const hello=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};
 const head=title=>`<div class="row">${av(me,50)}<div class="grow"><b>Hey, ${esc(me.name)}${tick(me)}</b><div class="muted">${hello()}</div></div><div class="glass" data-go="me" style="padding:10px 16px"><b>🔥 ${streak()}</b></div></div><h1>${title}</h1>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:""}`;
@@ -206,7 +219,9 @@ async function enterCircle(code){
 }
 const actions={
   async save(){const name=draft.name.trim();if(!name)return toast("Enter your name.");const next={...draft,name};await saveMe(pick(next,ALL));if(me.group)await db("PATCH",`groups/${me.group}/members/${ses.uid}`,pick(me,CARD));draft=null;await refresh(true);toast("Profile saved ✨");party()},
-  async send(){const text=typed.trim();if(!text)return;const time=String(Date.now()),id=time+"-"+ses.uid.slice(0,6);await db("POST",`groups/${me.group}/chat?documentId=${id}`,{uid:ses.uid,text,time,reply:reply||""});typed="";reply=null;draw();await newer();scrollTo(0,document.body.scrollHeight)},
+  async send(){const text=typed.trim();if(!text)return;const time=String(Date.now()),id=time+"-"+ses.uid.slice(0,6),data={uid:ses.uid,text,time,reply:reply||""};
+    typed="";const had=reply;reply=null;$("#say").value="";$(".replying")?.remove();chat.push({id,...data});paint(true);
+    db("POST",`groups/${me.group}/chat?documentId=${id}`,data).catch(e=>{chat=chat.filter(x=>x.id!==id);typed=text;reply=had;draw();toast(nice(e))})},
   async older(){const rows=await query("LESS_THAN",chat[0].time,"DESCENDING");older=rows.length===PAGE;chat.unshift(...rows.reverse());const h=document.body.scrollHeight;paint();scrollBy(0,document.body.scrollHeight-h)},
   async enter(){const email=$("#email").value.trim(),password=$("#pass").value;keep(await auth(mode==="up"?"signUp":"signInWithPassword",{email,password,returnSecureToken:true}));msg="";await refresh(true)},
   async forgot(){const email=$("#email").value.trim();await auth("sendOobCode",{requestType:"PASSWORD_RESET",email});msg="If that account exists, a reset email is on its way.";draw()},
@@ -312,10 +327,15 @@ async function loadChat(){
   const rows=await query(null,null,"DESCENDING");
   chatGroup=me.group;older=rows.length===PAGE;chat=rows.reverse();paint(true);
 }
+let fetching=false;
 async function newer(){
   if(!me?.group||chatGroup!==me.group)return loadChat();
-  const rows=await query("GREATER_THAN",chat.at(-1)?.time||"0","ASCENDING");
-  if(rows.length){chat.push(...rows);paint()}
+  if(fetching)return;fetching=true;
+  try{
+    const from=String(Math.max(0,(+chat.at(-1)?.time||0)-60000));
+    const have=new Set(chat.map(m=>m.id)), rows=(await query("GREATER_THAN",from,"ASCENDING")).filter(m=>!have.has(m.id));
+    if(rows.length){chat.push(...rows);chat.sort((x,y)=>x.time-y.time);paint()}
+  }finally{fetching=false}
 }
 function bubbles(){
   const who=Object.fromEntries(members.map(m=>[m.id,m]));let lastDay="";
@@ -329,7 +349,7 @@ function bubbles(){
 function paint(jump){
   const box=$("#msgs");if(!box)return;
   const bottom=innerHeight+scrollY>document.body.scrollHeight-160;
-  box.innerHTML=bubbles();
+  const html=bubbles();if(box._h===html&&!jump)return;box._h=html;box.innerHTML=html;
   if(jump||bottom)scrollTo(0,document.body.scrollHeight);
 }
 views.chat=()=>!me.group?head("Circle<br>Chat")+`<div class="glass card">Join or create a circle to chat.<br><br><button class="green" data-go="friends">Open Circle</button></div>`:
@@ -350,6 +370,7 @@ function tap(b){
   if(b.id==="choose"){picker.value="";picker.click();return true}
   if(b.dataset.set){draft[b.dataset.set]=b.dataset.val;if(b.dataset.set==="emoji")draft.photo="";theme(draft);const y=scrollY;draw();scrollTo(0,y);return true}
   if(b.id==="nophoto"){draft.photo="";$("#preview").innerHTML=preview();return true}
+  if(b.dataset.post){postAct(b.dataset.post,b.dataset.id).catch(x=>toast(nice(x)));return true}
   if(b.dataset.emoji){typed+=b.dataset.emoji;$("#say").value=typed;return true}
   if(b.id==="unreply"){reply=null;draw();return true}
 }
@@ -365,7 +386,7 @@ setInterval(()=>{if(!document.hidden&&ses&&me&&tab==="chat"&&!busy)newer().catch
 let busy=false;
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b||busy)return;
-  if(b.dataset.go){tab=b.dataset.go;draft=null;theme(me);reply=null;draw();scrollTo(0,0);if(tab==="chat")loadChat().catch(x=>toast(nice(x)));return refresh()}
+  if(b.dataset.go){tab=b.dataset.go;draft=null;theme(me);reply=null;draw();scrollTo(0,0);if(tab==="chat")loadChat().catch(x=>toast(nice(x)));if(tab==="posts")loadPosts().catch(x=>toast(nice(x)));return refresh()}
   if(tap(b))return;
   if(b.dataset.q){guesses[b.dataset.q]=b.dataset.p;store(`loop-guess-${ses.uid}-${day()}`,guesses);draw();if(b.dataset.q===b.dataset.p)party();return}
   const act=actions[b.id];if(!act)return;
@@ -375,6 +396,52 @@ document.addEventListener("click",async e=>{
 });
 setInterval(()=>{if(document.hidden||busy)return;if(day()!==shown){shown=day();return refresh(true)}refresh()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)refresh()});
+let posts=[], likes={}, pd={text:"",image:"",id:""}, more=false;
+async function loadPosts(add){
+  const q={from:[{collectionId:"posts"}],orderBy:[{field:{fieldPath:"time"},direction:"DESCENDING"}],limit:10,...(add&&{offset:posts.length})};
+  const r=await fetch(DB.slice(0,-1)+":runQuery",{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:q})});
+  if(!r.ok)throw Error("DB "+r.status);
+  const rows=(await r.json()).filter(x=>x.document).map(x=>read(x.document));
+  await Promise.all(rows.map(async x=>likes[x.id]=(await list(`posts/${x.id}/likes`)).map(l=>l.id)));
+  posts=add?[...posts,...rows]:rows;more=rows.length===10;showPosts();
+}
+const pic=u=>PHOTO.test(u||"");
+function showPosts(){if(tab==="posts"){const y=scrollY;draw();scrollTo(0,y)}}
+views.posts=()=>head("Loop<br>Posts")+`<div class="glass card"><textarea class="f" id="ptext" rows="3" maxlength="2000" placeholder="What's on your mind?">${esc(pd.text)}</textarea>${pic(pd.image)?`<img class="pimg" src="${pd.image}" alt="">`:""}<div class="acts"><button data-post="pick">📷 Photo</button>${pd.image?`<button data-post="nopic">Remove photo</button>`:""}${pd.id?`<button data-post="cancel">Cancel</button>`:""}<button class="green" data-post="send">${pd.id?"Save":"Post"}</button></div></div>`+
+  (posts.map(x=>{const l=likes[x.id]||[], mine=x.uid===ses.uid;return `<div class="glass card"><div class="row">${av({id:x.uid,emoji:x.emoji,photo:x.avatar},44)}<div class="grow"><b>${esc(x.name)}${tick({id:x.uid})}</b><div class="muted">${new Date(+x.time).toLocaleString([],{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}${x.edited?" · edited":""}</div></div></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(x.text||"")}</p>${pic(x.image)?`<img class="pimg" loading="lazy" src="${x.image}" alt="">`:""}<div class="acts">${[["like",`${l.includes(ses.uid)?"❤️":"🤍"} ${l.length}`],["talk","💬 Comment"],mine&&["edit","✏️ Edit"],(mine||myEmail()===VERIFIED)&&["del","🗑 Delete"]].filter(Boolean).map(([k,t])=>`<button data-post="${k}" data-id="${esc(x.id)}">${t}</button>`).join("")}</div></div>`}).join("")||empty("No posts yet. Be the first!"))+(more?`<button class="link" data-post="more">Load more</button>`:"");
+const ppick=Object.assign(document.createElement("input"),{type:"file",accept:"image/*",hidden:true});
+document.body.append(ppick);
+ppick.onchange=()=>{const f=ppick.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+  img.onload=()=>{const k=Math.min(1,960/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    let q=.75;do{pd.image=c.toDataURL("image/jpeg",q);q-=.15}while(pd.image.length>600000&&q>.2);showPosts()};
+  img.onerror=()=>toast("Could not open that photo.");img.src=url};
+document.addEventListener("input",e=>{if(e.target.id==="ptext")pd.text=e.target.value});
+let posting=false;
+async function postAct(a,id){
+  const x=posts.find(v=>v.id===id);
+  if(a==="pick"){ppick.value="";ppick.click()}
+  if(a==="nopic"){pd.image="";showPosts()}
+  if(a==="cancel"){pd={text:"",image:"",id:""};showPosts()}
+  if(a==="more")await loadPosts(true);
+  if(a==="edit"){pd={text:x.text||"",image:x.image||"",id};draw();scrollTo(0,0)}
+  if(a==="del"&&confirm("Delete this post?")){await db("DELETE","posts/"+id);posts=posts.filter(v=>v.id!==id);showPosts()}
+  if(a==="like"){const l=likes[id]||[],on=!l.includes(ses.uid);await db(on?"PATCH":"DELETE",`posts/${id}/likes/${ses.uid}`,on?{on:"1"}:undefined);likes[id]=on?[...l,ses.uid]:l.filter(u=>u!==ses.uid);showPosts()}
+  if(a==="talk")await talk(id);
+  if(a==="send"&&!posting){const text=pd.text.trim();if(!text&&!pd.image)return toast("Write something or add a photo.");
+    posting=true;
+    try{const old=posts.find(v=>v.id===pd.id), nid=pd.id||Date.now()+"-"+ses.uid.slice(0,6);
+      await db("PATCH","posts/"+nid,{uid:old?.uid||ses.uid,name:old?.name||me.name,emoji:old?.emoji||me.emoji||"",avatar:old?old.avatar||"":me.photo||"",text,image:pd.image,time:old?.time||Date.now(),edited:old?"1":""});
+      pd={text:"",image:"",id:""};await loadPosts();toast(old?"Post updated":"Posted")}finally{posting=false}}
+}
+async function talk(id){
+  const path=`posts/${id}/comments`, rows=(await list(path)).sort((a,b)=>a.time-b.time);
+  const el=document.createElement("div");el.className="sheet";
+  el.innerHTML=`<div class="glass card menu" style="max-height:80vh;overflow:auto">${rows.map(c=>`<p><b>${esc(c.name)}${tick({id:c.uid})}</b><br>${esc(c.text)}</p>`).join("")||"<p>No comments yet.</p>"}<input maxlength="300" placeholder="Write a comment…"><button data-a="add">Send</button><button data-a="x">Close</button></div>`;
+  el.onclick=async e=>{e.stopPropagation();const a=e.target.dataset.a;if(!a&&e.target!==el)return;const text=el.querySelector("input").value.trim();
+    if(a==="add"){if(!text)return;e.target.disabled=true;try{await db("POST",path,{uid:ses.uid,name:me.name,text,time:Date.now()});el.remove();await talk(id)}catch(x){e.target.disabled=false;toast(nice(x))}return}
+    el.remove()};
+  document.body.append(el);
+}
 const APK="Loop.apk";
 function appPopup(){
   const ua=navigator.userAgent, apple=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
