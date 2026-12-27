@@ -105,15 +105,11 @@ async function token(){
   if(!r.ok){if(r.status===400)logout();throw Error("SESSION")}
   keep(await r.json());return ses.token;
 }
-async function db(method,path,data,retried){
+async function db(method,path,data){
   const r=await fetch(DB+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:data&&JSON.stringify({fields:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{stringValue:String(v)}]))})});
   if(!r.ok){
     const why=(await r.json().catch(()=>null))?.error?.message||"";
-    if(r.status===404&&/database/i.test(why)&&!retried){
-      DB=DB.includes("/(default)/")?DB.replace("/(default)/","/default/"):DB.replace("/default/","/(default)/");
-      return db(method,path,data,true);
-    }
-    if(r.status===404&&method==="GET"&&!/database/i.test(why))return null;
+    if(r.status===404&&method==="GET"&&!/does not exist/i.test(why))return null;
     throw Error("DB "+r.status);
   }
   return r.json();
@@ -165,7 +161,7 @@ const views={
 home(){const a=past[day()], f=others();
   return head("One Question.<br>Every Single Day.")+
   (f.length?`<div class="strip">${f.map(m=>`<div>${av(m)}${esc(m.name)}${answers[m.id]?" ✓":""}</div>`).join("")}</div>`:"")+
-  `<div class="hero" style="margin-top:16px"><small>TODAY'S LOOP</small><h2>${Q[day()%Q.length]}</h2>${a?`<p style="font-size:19px">“${esc(a.text)}”</p><button data-go="${f.length?"guess":"friends"}">${f.length?"Guess who said what →":"Invite friends →"}</button>`:`<textarea id="ans" rows="3" maxlength="140" placeholder="Your answer…" aria-label="Your answer"></textarea><br><br><button id="post">Post my answer</button>`}</div>
+  `<div class="hero" style="margin-top:16px"><small>TODAY'S LOOP</small><h2>${Q[day()%Q.length]}</h2>${a?`<p style="font-size:19px">“${esc(a.text)}”</p><button data-go="${f.length?"guess":"friends"}">${f.length?"Guess who said what":"Invite friends"}</button>`:`<textarea id="ans" rows="3" maxlength="140" placeholder="Your answer…" aria-label="Your answer"></textarea><br><br><button id="post">Post my answer</button>`}</div>
   <h2>Friends' answers</h2>`+(!f.length?empty("No friends here yet."):!a?empty("🔒 Post your answer to unlock theirs."):f.filter(m=>answers[m.id]).map(()=>empty("🎭 A friend answered. Guess who!")).join("")||empty("Waiting for your friends to answer."))},
 guess(){
   if(!past[day()])return head("Guess<br>Who?")+`<div class="glass card">🔒 Answer today's question first.<br><br><button class="green" data-go="home">Answer now</button></div>`;
@@ -263,11 +259,18 @@ function sheet(m){
   el.onclick=e=>{if(e.target===el||e.target.tagName==="BUTTON"){e.stopPropagation();el.remove()}};
   document.body.append(el);
 }
+async function savePhoto(data){
+  try{
+    await saveMe({photo:data});
+    if(me.group)await db("PATCH",`groups/${me.group}/members/${ses.uid}`,pick(me,CARD));
+    toast("Photo saved ✨");
+  }catch(e){toast(nice(e))}
+}
 function photo(file){
   const img=new Image(), url=URL.createObjectURL(file);
   img.onload=()=>{const s=Math.min(img.width,img.height), c=document.createElement("canvas");c.width=c.height=192;
     c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192);
-    draft.photo=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(url);$("#preview").innerHTML=preview();toast("Photo ready. Tap Save profile.")};
+    draft.photo=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(url);$("#preview").innerHTML=preview();savePhoto(draft.photo)};
   img.onerror=()=>toast("Could not open that photo.");
   img.src=url;
 }
@@ -313,10 +316,10 @@ function paint(jump){
 }
 views.chat=()=>!me.group?head("Circle<br>Chat")+`<div class="glass card">Join or create a circle to chat.<br><br><button class="green" data-go="friends">Open Circle</button></div>`:
   `<div class="row"><div class="grow"><h1 style="margin:0 0 12px">Circle Chat</h1></div><span class="muted">${members.length} members</span></div><div id="msgs">${bubbles()}</div>
-  <div class="composer glass">${reply?`<div class="replying">↩ ${esc(reply)} <button class="link" id="unreply" aria-label="Cancel reply">✕</button></div>`:""}<div class="quick">${["😂","❤️","🔥","👍","😮","🙏"].map(e=>`<button data-emoji="${e}">${e}</button>`).join("")}</div><div class="row"><input id="say" maxlength="300" autocomplete="off" placeholder="Message…" aria-label="Message" value="${esc(typed)}"><button class="green" id="send" aria-label="Send">➤</button></div></div>`;
+  <div class="composer glass">${reply?`<div class="replying">${esc(reply)} <button class="link" id="unreply" aria-label="Cancel reply">✕</button></div>`:""}<div class="quick">${["😂","❤️","🔥","👍","😮","🙏"].map(e=>`<button data-emoji="${e}">${e}</button>`).join("")}</div><div class="row"><input id="say" maxlength="300" autocomplete="off" placeholder="Message…" aria-label="Message" value="${esc(typed)}"><button class="green" id="send" aria-label="Send">Send</button></div></div>`;
 function menu(m){
   const el=document.createElement("div");el.className="sheet";
-  el.innerHTML=`<div class="glass card menu"><p>${esc(m.text)}</p><button data-a="reply">↩ Reply</button><button data-a="copy">⧉ Copy</button>${m.uid===ses.uid?`<button data-a="del">🗑 Delete</button>`:""}<button data-a="x">Cancel</button></div>`;
+  el.innerHTML=`<div class="glass card menu"><p>${esc(m.text)}</p><button data-a="reply">Reply</button><button data-a="copy">⧉ Copy</button>${m.uid===ses.uid?`<button data-a="del">🗑 Delete</button>`:""}<button data-a="x">Cancel</button></div>`;
   el.onclick=async e=>{e.stopPropagation();const a=e.target.dataset.a;if(!a&&e.target!==el)return;el.remove();
     if(a==="reply"){reply=m.text.slice(0,60);draw();$("#say").focus()}
     if(a==="copy")navigator.clipboard?.writeText(m.text).then(()=>toast("Copied"),()=>toast("Could not copy"));
@@ -354,5 +357,15 @@ document.addEventListener("click",async e=>{
 });
 setInterval(()=>{if(document.hidden||busy)return;if(day()!==shown){shown=day();return refresh(true)}refresh()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!busy)refresh()});
+const APK="Loop.apk";
+function appPopup(){
+  const ua=navigator.userAgent, apple=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(window.LoopApp||apple)return;
+  const el=document.createElement("div");el.className="sheet";
+  el.innerHTML=`<div class="hero profile"><h2>LOOP is better in the app</h2><p>Download it for Android.</p><p><a href="${APK}" download="Loop.apk" style="display:inline-block;background:#fff;color:#14202B;font-weight:700;padding:13px 18px;border-radius:40px;text-decoration:none;position:relative;z-index:1">Download app</a></p><button>Not now</button></div>`;
+  el.onclick=e=>{if(e.target===el||e.target.tagName==="BUTTON"){e.stopPropagation();el.remove()}};
+  document.body.append(el);
+}
+appPopup();
 if(ses){$("#app").innerHTML="<h1>Loading…</h1>";$("#nav").style.display="none";refresh(true)}else draw();
 </script></body></html>
