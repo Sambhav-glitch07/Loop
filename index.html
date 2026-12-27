@@ -120,6 +120,10 @@ const list=async path=>((await db("GET",path+"?pageSize=300"))?.documents||[]).m
 async function sync(){
   const today=day(), uid=ses.uid;
   me=read(await db("GET","users/"+uid));
+  if(me&&me.verified!=="1"&&myEmail()===VERIFIED){
+    try{await saveMe({verified:"1"});if(me.group)await db("PATCH",`groups/${me.group}/members/${uid}`,pick(me,CARD))}catch{}
+  }
+  ticks=new Set((await list("verified").catch(()=>[])).map(v=>v.id));
   past=Object.fromEntries((await list(`users/${uid}/answers`)).map(a=>[a.id,a]));
   members=[];answers={};
   if(me?.group){
@@ -139,7 +143,7 @@ async function refresh(force){
   if(!ses)return draw();
   try{
     await sync();msg="";
-    const now=JSON.stringify([me,past,members,answers]);
+    const now=JSON.stringify([me,past,members,answers,[...ticks]]);
     const typing=["INPUT","TEXTAREA"].includes(document.activeElement?.tagName);
     if(force){last=now;draw()}
     else if(now!==last&&!typing){last=now;if(tab==="chat")paint();else if(tab!=="me")draw()}
@@ -152,15 +156,19 @@ const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const PHOTO=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 const av=(m,s=58)=>`<div class="av" data-who="${esc(m.id||"")}" style="background:${COL[hash(m.id||"")%COL.length]};width:${s}px;height:${s}px;font-size:${s/2}px;border-color:${RINGS[+m.ring||0]||RINGS[0]}">${PHOTO.test(m.photo||"")?`<img src="${m.photo}" alt="">`:esc(m.emoji||"😎")}${m.mood?`<em>${esc(m.mood)}</em>`:""}</div>`;
 const ICONS={home:["Home","M3 11l9-8 9 8M5 10v10h14V10"],guess:["Guess","M9 9a3 3 0 1 1 4 2.8c-1 .4-1 1.2-1 2.2M12 18h.01M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20"],chat:["Chat","M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"],friends:["Circle","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M18 15c3 0 4 3 4 6"],me:["Me","M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10M3 22c0-5 4-7 9-7s9 2 9 7"]};
+const VERIFIED="sambhavgupta997@gmail.com";
+const myEmail=()=>{try{return JSON.parse(atob(ses.token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email}catch{return ""}};
+let ticks=new Set();
+const tick=m=>m?.verified==="1"||ticks.has(m?.id)?`<svg viewBox="0 0 24 24" width="1em" height="1em" role="img" aria-label="Verified" style="vertical-align:-.12em;margin-left:4px"><path d="M21.80 12.00Q24.17 15.96 19.93 17.76Q19.52 22.36 15.03 21.32Q12.00 24.80 8.97 21.32Q4.48 22.36 4.07 17.76Q-0.17 15.96 2.20 12.00Q-0.17 8.04 4.07 6.24Q4.48 1.64 8.97 2.68Q12.00 -0.80 15.03 2.68Q19.52 1.64 19.93 6.24Q24.17 8.04 21.80 12.00Z" fill="#1D9BF0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 function streak(){let d=past[day()]?day():day()-1,n=0;while(past[d]){n++;d--}return n}
 const hello=()=>{const h=new Date().getHours();return h<12?"Good morning":h<17?"Good afternoon":"Good evening"};
-const head=title=>`<div class="row">${av(me,50)}<div class="grow"><b>Hey, ${esc(me.name)}</b><div class="muted">${hello()}</div></div><div class="glass" data-go="me" style="padding:10px 16px"><b>🔥 ${streak()}</b></div></div><h1>${title}</h1>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:""}`;
+const head=title=>`<div class="row">${av(me,50)}<div class="grow"><b>Hey, ${esc(me.name)}${tick(me)}</b><div class="muted">${hello()}</div></div><div class="glass" data-go="me" style="padding:10px 16px"><b>🔥 ${streak()}</b></div></div><h1>${title}</h1>${msg?`<p class="err" role="alert">${esc(msg)}</p>`:""}`;
 const others=()=>members.filter(m=>m.id!==ses.uid);
 const empty=text=>`<div class="glass card muted">${text}</div>`;
 const views={
 home(){const a=past[day()], f=others();
   return head("One Question.<br>Every Single Day.")+
-  (f.length?`<div class="strip">${f.map(m=>`<div>${av(m)}${esc(m.name)}${answers[m.id]?" ✓":""}</div>`).join("")}</div>`:"")+
+  (f.length?`<div class="strip">${f.map(m=>`<div>${av(m)}${esc(m.name)}${tick(m)}${answers[m.id]?" ✓":""}</div>`).join("")}</div>`:"")+
   `<div class="hero" style="margin-top:16px"><small>TODAY'S LOOP</small><h2>${Q[day()%Q.length]}</h2>${a?`<p style="font-size:19px">“${esc(a.text)}”</p><button data-go="${f.length?"guess":"friends"}">${f.length?"Guess who said what":"Invite friends"}</button>`:`<textarea id="ans" rows="3" maxlength="140" placeholder="Your answer…" aria-label="Your answer"></textarea><br><br><button id="post">Post my answer</button>`}</div>
   <h2>Friends' answers</h2>`+(!f.length?empty("No friends here yet."):!a?empty("🔒 Post your answer to unlock theirs."):f.filter(m=>answers[m.id]).map(()=>empty("🎭 A friend answered. Guess who!")).join("")||empty("Waiting for your friends to answer."))},
 guess(){
@@ -168,9 +176,9 @@ guess(){
   const list=others().filter(m=>answers[m.id]).sort((a,b)=>hash(a.id+day())-hash(b.id+day()));
   if(!list.length)return head("Guess<br>Who?")+empty("No friend answers yet. Check again later.");
   const score=list.filter(m=>guesses[m.id]===m.id).length;
-  return head("Guess<br>Who?")+`<p class="muted">Score today: ${score} / ${list.length}</p>`+list.map(m=>`<div class="glass card"><p style="margin-top:0;font-size:18px">“${esc(answers[m.id])}”</p>${guesses[m.id]?`<div class="row">${av(m,44)}<b>${esc(m.name)}</b><span class="muted">${guesses[m.id]===m.id?"✅ You got it!":"❌ Missed"}</span></div>`:`<div class="chips">${others().map(o=>`<button data-q="${m.id}" data-p="${o.id}">${esc(o.emoji)} ${esc(o.name)}</button>`).join("")}</div>`}</div>`).join("")},
+  return head("Guess<br>Who?")+`<p class="muted">Score today: ${score} / ${list.length}</p>`+list.map(m=>`<div class="glass card"><p style="margin-top:0;font-size:18px">“${esc(answers[m.id])}”</p>${guesses[m.id]?`<div class="row">${av(m,44)}<b>${esc(m.name)}${tick(m)}</b><span class="muted">${guesses[m.id]===m.id?"✅ You got it!":"❌ Missed"}</span></div>`:`<div class="chips">${others().map(o=>`<button data-q="${m.id}" data-p="${o.id}">${esc(o.emoji)} ${esc(o.name)}${tick(o)}</button>`).join("")}</div>`}</div>`).join("")},
 friends(){
-  const body=me.group?`<div class="hero"><small>YOUR CIRCLE CODE</small><p class="code">${esc(me.group)}</p><button id="invite">Invite friends</button></div><h2>In your circle</h2>${members.map(m=>`<div class="glass card row">${av(m,48)}<b class="grow">${esc(m.name)}</b><span class="muted">${m.id===ses.uid?"you":""}</span></div>`).join("")}<button class="link" id="leave">Leave circle</button>`
+  const body=me.group?`<div class="hero"><small>YOUR CIRCLE CODE</small><p class="code">${esc(me.group)}</p><button id="invite">Invite friends</button></div><h2>In your circle</h2>${members.map(m=>`<div class="glass card row">${av(m,48)}<b class="grow">${esc(m.name)}${tick(m)}</b><span class="muted">${m.id===ses.uid?"you":""}</span></div>`).join("")}<button class="link" id="leave">Leave circle</button>`
   :`<div class="glass card"><b>Join a friend's circle</b><p></p><input id="code" maxlength="8" placeholder="8-letter code" aria-label="Circle code" value="${join||""}"><button class="green" id="join" style="width:100%">Join</button></div><div class="glass card"><b>Or start your own</b><p></p><button id="create" style="width:100%">Create a circle</button></div>`;
   return head("Your<br>Circle")+body+`<br><button class="link" id="out">Log out</button>`}};
 
@@ -218,7 +226,7 @@ const actions={
 const RINGS=["#9BE23A","#FF8A5C","#FF5FA2","#7C8CFF","#2FCFE0","#FFC93C"];
 const THEMES=[["Lime","#B4F04A","#4FB012","#1F4D2B"],["Sunset","#FFB45C","#F0503A","#6B1F3A"],["Berry","#FF8AC4","#C9367E","#4A1650"],["Ocean","#6FD6FF","#1C7ED6","#0C2D5E"],["Violet","#B9A0FF","#6C4BE0","#24195C"],["Mint","#7FF0CC","#0FA37F","#0B3F3A"]];
 const MOODS=["","😄","😴","🔥","🎧","📚","🥳","💻","☕"], FACES=["😎","🦊","🐼","🐱","🦁","🐸","🐵","🐯","🐨","👻","🤖","🦄"];
-const CARD=["name","emoji","photo","ring","bio","mood"], ALL=[...CARD,"group","theme","glass","dark","size"];
+const CARD=["name","emoji","photo","ring","bio","mood","verified"], ALL=[...CARD,"group","theme","glass","dark","size"];
 const pick=(o,keys)=>Object.fromEntries(keys.map(k=>[k,o?.[k]||""]));
 let draft=null;
 function theme(p){
@@ -234,7 +242,7 @@ async function saveMe(changes){
   me=next;
 }
 function toast(text){const el=document.createElement("div");el.className="toast glass";el.setAttribute("role","status");el.textContent=text;document.body.append(el);setTimeout(()=>el.remove(),2600)}
-function preview(){const d=draft;return `<div class="hero profile">${av({...d,id:ses.uid},96)}<h2>${esc(d.name||"Your name")}</h2><p>${esc(d.bio||"Add a short bio")}</p></div>`}
+function preview(){const d=draft;return `<div class="hero profile">${av({...d,id:ses.uid},96)}<h2>${esc(d.name||"Your name")}${tick(d)}</h2><p>${esc(d.bio||"Add a short bio")}</p></div>`}
 const opt=(key,value,label,extra="")=>`<button class="opt ${String(draft[key]||"")===String(value)?"sel":""}" data-set="${key}" data-val="${esc(value)}" ${extra}>${label}</button>`;
 views.me=()=>{
   draft??={...me};
@@ -255,8 +263,18 @@ views.me=()=>{
 };
 function sheet(m){
   const el=document.createElement("div");el.className="sheet";
-  el.innerHTML=`<div class="hero profile">${av(m,110)}<h2>${esc(m.name)}</h2><p>${esc(m.bio||"No bio yet")}</p><button>Close</button></div>`;
-  el.onclick=e=>{if(e.target===el||e.target.tagName==="BUTTON"){e.stopPropagation();el.remove()}};
+  el.innerHTML=`<div class="hero profile">${av(m,110)}<h2>${esc(m.name)}${tick(m)}</h2><p>${esc(m.bio||"No bio yet")}</p>${myEmail()===VERIFIED&&m.id!==ses.uid?`<button data-tick="1">${ticks.has(m.id)?"Remove blue tick":"Give blue tick"}</button> `:""}<button>Close</button></div>`;
+  el.onclick=async e=>{
+    if(e.target.dataset.tick){
+      e.stopPropagation();
+      const on=!ticks.has(m.id);
+      try{
+        await db(on?"PATCH":"DELETE","verified/"+m.id,on?{on:"1"}:undefined);
+        on?ticks.add(m.id):ticks.delete(m.id);
+        el.remove();draw();toast(on?"Blue tick given":"Blue tick removed");
+      }catch(x){toast(nice(x))}
+    }else if(e.target===el||e.target.tagName==="BUTTON"){e.stopPropagation();el.remove()}
+  };
   document.body.append(el);
 }
 async function savePhoto(data){
@@ -306,7 +324,7 @@ function bubbles(){
     const d=new Date(+m.time), label=d.toDateString()===new Date().toDateString()?"Today":d.toLocaleDateString(undefined,{day:"numeric",month:"short"});
     const sep=label===lastDay?"":`<div class="sep"><span class="glass">${label}</span></div>`;lastDay=label;
     const mine=m.uid===ses.uid, u=who[m.uid]||{name:"Left the circle",id:m.uid};
-    return `${sep}<div class="msg ${mine?"mine":""}">${mine?"":av(u,32)}<div class="bubble glass" data-msg="${esc(m.id)}">${mine?"":`<b>${esc(u.name)}</b>`}${m.reply?`<q>${esc(m.reply)}</q>`:""}<span>${esc(m.text)}</span><small>${d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small></div></div>`}).join("");
+    return `${sep}<div class="msg ${mine?"mine":""}">${mine?"":av(u,32)}<div class="bubble glass" data-msg="${esc(m.id)}">${mine?"":`<b>${esc(u.name)}${tick(u)}</b>`}${m.reply?`<q>${esc(m.reply)}</q>`:""}<span>${esc(m.text)}</span><small>${d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}</small></div></div>`}).join("");
 }
 function paint(jump){
   const box=$("#msgs");if(!box)return;
